@@ -48,7 +48,7 @@ export default function LitReviewPage() {
     return (
         <div className="flex flex-col lg:flex-row h-full">
             {/* Left Panel: Inputs */}
-            <div className="w-full lg:w-1/3 border-r border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 overflow-y-auto">
+            <div className="w-full lg:w-1/3 border-r border-gray-200/60 dark:border-slate-800/60 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md p-6 overflow-y-auto">
                 <div className="flex items-center gap-3 text-indigo-600 mb-6">
                     <div className="p-2.5 bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-indigo-500/20 dark:to-violet-500/20 rounded-xl">
                         <BookOpenCheck className="w-6 h-6" />
@@ -99,7 +99,7 @@ export default function LitReviewPage() {
                     </div>
 
                     <Button
-                        className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold py-6 shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/50 rounded-xl"
+                        className="glass-btn-primary w-full bg-gradient-to-r from-indigo-600/90 to-violet-600/90 hover:from-indigo-700/95 hover:to-violet-700/95 text-white font-semibold py-6 rounded-xl"
                         disabled={selectedPapers.length === 0 || !topic || isGenerating}
                         onClick={handleGenerate}
                     >
@@ -115,7 +115,7 @@ export default function LitReviewPage() {
                 <div className="absolute inset-0 bg-[url('/graph-paper.svg')] opacity-[0.02] pointer-events-none"></div>
 
                 {!review && !isGenerating && (
-                    <div className="text-center max-w-md p-8 border border-gray-200 dark:border-slate-700 border-dashed rounded-2xl bg-white/80 dark:bg-slate-900/80">
+                    <div className="text-center max-w-md p-8 border border-gray-200/60 dark:border-slate-700/60 border-dashed rounded-2xl bg-white/60 dark:bg-slate-900/60 backdrop-blur-md">
                         <div className="w-16 h-16 bg-gray-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
                             <BookOpenCheck className="w-8 h-8 text-gray-400 dark:text-gray-500" />
                         </div>
@@ -147,7 +147,7 @@ export default function LitReviewPage() {
                 )}
 
                 {review && !isGenerating && (
-                    <Card className="w-full max-w-4xl bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 rounded-2xl border-gray-200 dark:border-slate-800">
+                    <Card className="w-full max-w-4xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md text-gray-900 dark:text-gray-100 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500 relative z-10 rounded-2xl border-gray-200/60 dark:border-slate-800/60">
                         {/* Editor Toolbar */}
                         <div className="bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-3 flex items-center justify-between">
                             <span className="text-xs font-bold text-gray-400 dark:text-gray-500 tracking-wider">GENERATED DRAFT</span>

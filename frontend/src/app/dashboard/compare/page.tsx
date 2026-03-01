@@ -80,7 +80,7 @@ export default function ComparePapersPage() {
                 <Button
                     onClick={handleCompare}
                     disabled={selectedIds.length < 2 || isComparing}
-                    className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/50 rounded-xl w-full sm:w-auto shrink-0"
+                    className="glass-btn-primary bg-gradient-to-r from-indigo-600/90 to-violet-600/90 hover:from-indigo-700/95 hover:to-violet-700/95 text-white rounded-xl w-full sm:w-auto shrink-0"
                 >
                     {isComparing ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Play className="w-4 h-4 mr-2" />}
                     Run Analysis
@@ -94,7 +94,7 @@ export default function ComparePapersPage() {
                     const paper = selectedId ? paperById.get(selectedId) : undefined;
 
                     return (
-                        <Card key={index} className="bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 flex flex-col h-48 rounded-2xl hover:shadow-md transition-shadow">
+                        <Card key={index} className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border-gray-200/60 dark:border-slate-800/60 flex flex-col h-48 rounded-2xl hover:shadow-lg hover:shadow-indigo-50/50 dark:hover:shadow-indigo-900/20 transition-all">
                             <CardHeader className="pb-3 border-b border-gray-100 dark:border-slate-800">
                                 <div className="flex items-center justify-between">
                                     <CardTitle className="text-sm font-medium text-gray-400 dark:text-gray-500 uppercase tracking-widest">
@@ -159,7 +159,7 @@ export default function ComparePapersPage() {
 
             {/* Results Table */}
             {result && !isComparing && (
-                <div className="border border-gray-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 overflow-hidden shadow-lg shadow-gray-100/50 dark:shadow-slate-900/50">
+                <div className="border border-gray-200/60 dark:border-slate-800/60 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden shadow-lg shadow-gray-100/50 dark:shadow-slate-900/50">
                     <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/50">
                         <div className="flex items-center gap-2">
                             <span className="flex h-2 w-2 rounded-full bg-emerald-500"></span>

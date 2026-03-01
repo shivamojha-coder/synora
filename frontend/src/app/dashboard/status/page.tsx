@@ -130,7 +130,7 @@ export default function StatusPage() {
                         { label: "Corrections Found", value: monitoredPapers.reduce((s, p) => s + p.corrections.length, 0), icon: AlertTriangle, color: "text-amber-500", bg: "bg-amber-50" },
                         { label: "Retractions", value: monitoredPapers.filter((p) => p.retractionStatus === "retracted").length, icon: ShieldAlert, color: "text-red-500", bg: "bg-red-50" },
                     ].map((card) => (
-                        <div key={card.label} className="rounded-2xl border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 shadow-sm hover:shadow-md transition-shadow">
+                        <div key={card.label} className="rounded-2xl border border-gray-200/60 bg-white/70 dark:border-slate-800/60 dark:bg-slate-900/70 backdrop-blur-md p-4 shadow-sm hover:shadow-lg hover:shadow-indigo-50/50 dark:hover:shadow-indigo-900/20 transition-all hover:-translate-y-1 duration-300">
                             <div className="flex items-center justify-between mb-2">
                                 <div className={`p-2 rounded-xl ${card.bg}`}>
                                     <card.icon className={`w-5 h-5 ${card.color}`} />
@@ -162,7 +162,7 @@ export default function StatusPage() {
                         return (
                             <div
                                 key={paper.id}
-                                className="rounded-2xl border border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden transition-all shadow-sm hover:shadow-md"
+                                className="rounded-2xl border border-gray-200/60 bg-white/70 dark:border-slate-800/60 dark:bg-slate-900/70 backdrop-blur-md overflow-hidden transition-all shadow-sm hover:shadow-lg hover:shadow-indigo-50/50 dark:hover:shadow-indigo-900/20 hover:-translate-y-0.5 duration-300"
                             >
                                 {/* Row header */}
                                 <button

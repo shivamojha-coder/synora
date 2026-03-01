@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import {
     ArrowLeft, FileText, Download, Printer, Plus, Minus,
     Menu, Network, CheckCircle2, Bot, User, Send,
@@ -22,6 +23,8 @@ const API_BASE = "http://localhost:8000";
 const RESOLVED_API_BASE = process.env.NEXT_PUBLIC_API_URL || API_BASE;
 const Document = dynamic(() => import("react-pdf").then((m) => m.Document), { ssr: false });
 const Page = dynamic(() => import("react-pdf").then((m) => m.Page), { ssr: false });
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
 
 const pipelineSteps = [
     { name: "PDF Upload", status: "completed", time: "2 s", details: "File received and stored" },
@@ -62,8 +65,8 @@ export default function PaperViewer() {
     const [numPages, setNumPages] = useState<number | null>(null);
     const [pageNumber, setPageNumber] = useState(1);
     const lastWheelAtRef = useRef<number>(0);
-    const [citations, setCitations] = useState<{claim: string; citedPaper: string; evidence: string; page: string; confidence: number; status: string; retracted: boolean}[]>([]);
-    const [gaps, setGaps] = useState<{title: string; description: string; relevance: string; feasibility?: string; direction?: string}[]>([]);
+    const [citations, setCitations] = useState<{ claim: string; citedPaper: string; evidence: string; page: string; confidence: number; status: string; retracted: boolean }[]>([]);
+    const [gaps, setGaps] = useState<{ title: string; description: string; relevance: string; feasibility?: string; direction?: string }[]>([]);
     const [citationsLoading, setCitationsLoading] = useState(false);
     const [gapsLoading, setGapsLoading] = useState(false);
     const [messages, setMessages] = useState<Message[]>([]);
@@ -138,6 +141,20 @@ export default function PaperViewer() {
         } else if (event.deltaY < 0) {
             goToPage(pageNumber - 1);
         }
+    };
+
+    const handleDownload = () => {
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.setAttribute('download', `${paperTitle}.pdf`);
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    const handlePrint = () => {
+        window.open(fileUrl, '_blank');
     };
 
     /* ---- Load initial summary from Gemini ---- */
@@ -370,9 +387,9 @@ export default function PaperViewer() {
 
                 <div className="flex items-center gap-2 sm:gap-4 shrink-0">
                     <Button
-                        variant="outline"
+                        variant="glass"
                         size="sm"
-                        className="border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 text-xs gap-2 hover:bg-gray-50 dark:hover:bg-slate-700 rounded-xl hidden sm:flex"
+                        className="text-gray-600 dark:text-gray-300 text-xs gap-2 rounded-xl hidden sm:flex"
                         onClick={() => router.push(`/workflow/${paperId}`)}
                     >
                         <Activity className="w-3.5 h-3.5" />
@@ -407,11 +424,28 @@ export default function PaperViewer() {
                     {/* Toolbar */}
                     <div className="flex items-center justify-between px-2 sm:px-4 py-2 border-b border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 gap-2">
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="icon" className="text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 h-8 w-8">
-                                <Menu className="w-4 h-4" />
-                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="glass" size="icon" className="h-8 w-8 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+                                        <Menu className="w-4 h-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="start" className="w-48">
+                                    <DropdownMenuLabel>Paper Actions</DropdownMenuLabel>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={handleDownload} className="cursor-pointer">
+                                        <Download className="w-4 h-4 mr-2" /> Download PDF
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={handlePrint} className="cursor-pointer text-gray-700 dark:text-gray-300">
+                                        <Printer className="w-4 h-4 mr-2" /> Print Paper
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => router.push(`/workflow/${paperId}`)} className="cursor-pointer text-violet-600 dark:text-violet-400">
+                                        <Activity className="w-4 h-4 mr-2" /> View Pipeline
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                             <span className="w-px h-4 bg-gray-200 dark:bg-slate-700 mx-1" />
-                            <h1 className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate max-w-[120px] sm:max-w-[200px]">{paperTitle}</h1>
+                            <h1 className="text-sm font-medium text-gray-700 dark:text-gray-300 truncate max-w-[120px] sm:max-w-[200px]" title={paperTitle}>{paperTitle}</h1>
                         </div>
                         <div className="flex items-center gap-2 bg-gray-50 dark:bg-slate-800 rounded-lg p-1 border border-gray-200 dark:border-slate-700">
                             <Button
@@ -444,10 +478,10 @@ export default function PaperViewer() {
                                 <span>of {numPages ?? "-"}</span>
                             </div>
                             <span className="hidden sm:block w-px h-4 bg-gray-200 dark:bg-slate-700 mx-1" />
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800">
+                            <Button variant="glass" size="icon" onClick={handleDownload} className="h-8 w-8 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
                                 <Download className="w-4 h-4" />
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800 hidden sm:flex">
+                            <Button variant="glass" size="icon" onClick={handlePrint} className="h-8 w-8 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hidden sm:flex">
                                 <Printer className="w-4 h-4" />
                             </Button>
                         </div>
@@ -531,11 +565,10 @@ export default function PaperViewer() {
                                                 setActiveAgent(agent);
                                                 setPendingAgentQuery(q);
                                             }}
-                                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                                activeAgent === agent
+                                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${activeAgent === agent
                                                     ? "bg-white dark:bg-slate-700 text-indigo-700 dark:text-indigo-400 shadow-sm border border-gray-200 dark:border-slate-600"
                                                     : "text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white/50 dark:hover:bg-slate-700/50"
-                                            }`}
+                                                }`}
                                         >
                                             {agent}
                                         </button>
@@ -549,15 +582,14 @@ export default function PaperViewer() {
                                     {messages.map((msg, i) => (
                                         <div key={i} className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}>
                                             <div
-                                                className={`size-8 rounded-full border flex items-center justify-center shrink-0 ${
-                                                    msg.role === "user"
+                                                className={`size-8 rounded-full border flex items-center justify-center shrink-0 ${msg.role === "user"
                                                         ? "bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-500 dark:text-gray-400"
                                                         : msg.agentType === "Summarizer"
-                                                        ? "bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400"
-                                                        : msg.agentType === "Fact-Checker"
-                                                        ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                                                        : "bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/20 text-violet-600 dark:text-violet-400"
-                                                }`}
+                                                            ? "bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400"
+                                                            : msg.agentType === "Fact-Checker"
+                                                                ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                                                                : "bg-violet-50 dark:bg-violet-500/10 border-violet-200 dark:border-violet-500/20 text-violet-600 dark:text-violet-400"
+                                                    }`}
                                             >
                                                 {msg.role === "user" ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
                                             </div>
@@ -578,11 +610,10 @@ export default function PaperViewer() {
                                                 </div>
 
                                                 <div
-                                                    className={`p-3 text-sm leading-relaxed shadow-sm whitespace-pre-wrap ${
-                                                        msg.role === "user"
+                                                    className={`p-3 text-sm leading-relaxed shadow-sm whitespace-pre-wrap ${msg.role === "user"
                                                             ? "bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl rounded-tr-sm text-white"
                                                             : "bg-gray-50 dark:bg-slate-800 rounded-2xl rounded-tl-sm border border-gray-100 dark:border-slate-700 text-gray-700 dark:text-gray-300"
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <p>{msg.text}</p>
 
@@ -591,11 +622,10 @@ export default function PaperViewer() {
                                                             {msg.tags.map((tag) => (
                                                                 <span
                                                                     key={tag}
-                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium ${
-                                                                        msg.role === "user"
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium ${msg.role === "user"
                                                                             ? "bg-white/20 text-white/90"
                                                                             : "bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-500 dark:text-gray-400"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {tag}
                                                                 </span>
@@ -616,9 +646,8 @@ export default function PaperViewer() {
                                                     {msg.links && (
                                                         <div className="mt-2 flex gap-4">
                                                             {msg.links.map((link) => (
-                                                                <button key={link} className={`text-xs flex items-center gap-1 ${
-                                                                    msg.role === "user" ? "text-white/80 hover:text-white" : "text-indigo-500 hover:text-indigo-700"
-                                                                }`}>
+                                                                <button key={link} className={`text-xs flex items-center gap-1 ${msg.role === "user" ? "text-white/80 hover:text-white" : "text-indigo-500 hover:text-indigo-700"
+                                                                    }`}>
                                                                     <LinkIcon className="w-3 h-3" /> Page {link}
                                                                 </button>
                                                             ))}
@@ -826,13 +855,12 @@ export default function PaperViewer() {
                                         <div key={i} className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
                                             <div className="flex flex-col items-center">
                                                 <div
-                                                    className={`size-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                                                        node.status === "completed"
+                                                    className={`size-7 rounded-full flex items-center justify-center text-xs font-bold ${node.status === "completed"
                                                             ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20"
                                                             : node.status === "running"
-                                                            ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20 animate-pulse"
-                                                            : "bg-gray-100 dark:bg-slate-800 text-gray-400 border border-gray-200 dark:border-slate-700"
-                                                    }`}
+                                                                ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20 animate-pulse"
+                                                                : "bg-gray-100 dark:bg-slate-800 text-gray-400 border border-gray-200 dark:border-slate-700"
+                                                        }`}
                                                 >
                                                     {node.status === "completed" ? "\u2713" : i + 1}
                                                 </div>

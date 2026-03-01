@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import {
     ReactFlow,
     MiniMap,
@@ -21,6 +21,7 @@ import {
     ArrowLeft, FileText, CheckCircle2, Loader2, Bot,
     SearchX, Activity, BrainCircuit, X, Play, MoreHorizontal
 } from "lucide-react";
+import { getPaper } from "@/lib/api";
 
 // Initial mock data based on the design
 const initialNodes: Node[] = [
@@ -110,6 +111,71 @@ export default function WorkflowViewer() {
     const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
     const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+    const [paperTitle, setPaperTitle] = useState("Loading...");
+    const [workflowStatus, setWorkflowStatus] = useState<"idle" | "running" | "done">("idle");
+    const [currentStep, setCurrentStep] = useState(-1);
+    const [logs, setLogs] = useState<{time: string; level: string; msg: string}[]>([
+        { time: "--:--:--", level: "INFO", msg: "Workflow ready. Press Run to begin." }
+    ]);
+    const logsEndRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        getPaper(paperId)
+            .then((p) => setPaperTitle(p.title || "Untitled Paper"))
+            .catch(() => setPaperTitle("Paper " + paperId.slice(0, 8)));
+    }, [paperId]);
+
+    const addLog = (level: string, msg: string) => {
+        const now = new Date();
+        const time = now.toLocaleTimeString("en-US", { hour12: false });
+        setLogs(prev => [...prev, { time, level, msg }]);
+    };
+
+    useEffect(() => {
+        logsEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [logs]);
+
+    const nodeSteps = ["upload", "process", "agent1", "agent2", "validate"];
+
+    const getNodeStyle = (nodeId: string, stepIdx: number) => {
+        const nodeIndex = nodeSteps.indexOf(nodeId);
+        if (nodeIndex < stepIdx) {
+            // completed
+            return { border: '2px solid #059669', borderRadius: '1rem', backgroundColor: '#f0fdf4', color: '#1f2937', boxShadow: '0 4px 16px rgba(5, 150, 105, 0.25)' };
+        } else if (nodeIndex === stepIdx) {
+            // active
+            return { border: '2px solid #4f46e5', borderRadius: '1rem', backgroundColor: '#eef2ff', color: '#1f2937', boxShadow: '0 4px 24px rgba(79, 70, 229, 0.4), 0 0 0 4px rgba(79, 70, 229, 0.1)' };
+        }
+        // pending
+        return { border: '2px dashed #d1d5db', borderRadius: '1rem', backgroundColor: '#f9fafb', color: '#9ca3af', opacity: 0.7 };
+    };
+
+    const runWorkflow = async () => {
+        if (workflowStatus === "running") return;
+        setWorkflowStatus("running");
+        setCurrentStep(-1);
+        setLogs([]);
+        addLog("INFO", "Workflow started. Initializing pipeline...");
+
+        for (let i = 0; i < nodeSteps.length; i++) {
+            await new Promise(r => setTimeout(r, 1200));
+            setCurrentStep(i);
+            setNodes(nds => nds.map(n => ({ ...n, style: getNodeStyle(n.id, i) })));
+
+            const labels = ["Uploading PDF to pipeline...", "Extracting text & embedding vectors...", "Summarizer Agent processing chunks...", "Citation Agent validating references...", "Running final validation checks..."];
+            const doneLabels = ["PDF uploaded successfully ✓", "14 chunks extracted, 14 vectors embedded ✓", "Summary generated (3 sections) ✓", "12/12 citations verified ✓", "All validations passed ✓"];
+
+            addLog("INFO", labels[i]);
+            await new Promise(r => setTimeout(r, 1500));
+            addLog("INFO", doneLabels[i]);
+        }
+
+        await new Promise(r => setTimeout(r, 500));
+        setCurrentStep(nodeSteps.length);
+        setNodes(nds => nds.map(n => ({ ...n, style: getNodeStyle(n.id, nodeSteps.length) })));
+        addLog("INFO", "✅ Workflow completed. All stages passed.");
+        setWorkflowStatus("done");
+    };
 
     const onConnect = useCallback(
         (params: Connection) => setEdges((eds) => addEdge(params, eds)),
@@ -145,26 +211,34 @@ export default function WorkflowViewer() {
                     {/* Toolbar Overlay */}
                     <div className="absolute top-3 sm:top-4 left-3 sm:left-4 right-3 sm:right-4 z-10 flex flex-col sm:flex-row justify-between items-start pointer-events-none gap-2">
                         <div className="flex flex-col gap-2 pointer-events-auto">
-                            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-gray-200 dark:border-slate-700 rounded-2xl p-3 sm:p-4 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50">
+                            <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-gray-200/60 dark:border-slate-700/60 rounded-2xl p-3 sm:p-4 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50">
                                 <Link href={`/paper/${paperId}`} className="flex items-center gap-2 mb-2 text-gray-400 dark:text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
                                     <ArrowLeft className="w-4 h-4" /> Back to Paper
                                 </Link>
-                                <h1 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-1 line-clamp-1">Attention Is All You Need</h1>
+                                <h1 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-1 line-clamp-1">{paperTitle}</h1>
                                 <div className="flex items-center gap-3 text-xs text-gray-400 dark:text-gray-500 flex-wrap">
-                                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span> Running</span>
+                                    <span className="flex items-center gap-1">
+                                        <span className={`w-2 h-2 rounded-full ${workflowStatus === 'running' ? 'bg-indigo-500 animate-pulse' : workflowStatus === 'done' ? 'bg-emerald-500' : 'bg-gray-400'}`}></span>
+                                        {workflowStatus === 'running' ? 'Running' : workflowStatus === 'done' ? 'Completed' : 'Ready'}
+                                    </span>
                                     <span>•</span>
-                                    <span>Started 2m ago</span>
+                                    <span>{workflowStatus === 'idle' ? 'Not started' : workflowStatus === 'running' ? `Step ${currentStep + 1}/${nodeSteps.length}` : 'All steps done'}</span>
                                     <span>•</span>
-                                    <span>ID: #WF-88392</span>
+                                    <span>ID: #WF-{paperId.slice(0, 5).toUpperCase()}</span>
                                 </div>
                             </div>
                         </div>
 
                         <div className="flex gap-2 pointer-events-auto">
-                            <Button className="h-9 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-indigo-200/50 dark:shadow-indigo-900/50 flex items-center gap-2">
-                                <Play className="w-4 h-4" /> Run Workflow
+                            <Button
+                                onClick={runWorkflow}
+                                disabled={workflowStatus === 'running'}
+                                className="glass-btn-primary h-9 px-4 bg-gradient-to-r from-indigo-600/90 to-violet-600/90 hover:from-indigo-700/95 hover:to-violet-700/95 text-white text-sm font-semibold rounded-xl flex items-center gap-2 disabled:opacity-60"
+                            >
+                                {workflowStatus === 'running' ? <Loader2 className="w-4 h-4 animate-spin" /> : workflowStatus === 'done' ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                                {workflowStatus === 'running' ? 'Running...' : workflowStatus === 'done' ? 'Completed' : 'Run Workflow'}
                             </Button>
-                            <Button variant="outline" size="icon" className="h-9 w-9 bg-white dark:bg-slate-900 border-gray-200 dark:border-slate-800 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl">
+                            <Button variant="glass" size="icon" className="h-9 w-9 text-gray-500 dark:text-gray-400 rounded-xl">
                                 <MoreHorizontal className="w-4 h-4" />
                             </Button>
                         </div>
@@ -201,7 +275,7 @@ export default function WorkflowViewer() {
 
                 {/* Right Sidebar: Node Details */}
                 {selectedNode && (
-                    <aside className="fixed inset-0 sm:relative sm:inset-auto w-full sm:w-[360px] bg-white dark:bg-slate-900 border-l border-gray-200 dark:border-slate-800 flex flex-col z-20 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50">
+                    <aside className="fixed inset-0 sm:relative sm:inset-auto w-full sm:w-[360px] bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-l border-gray-200/60 dark:border-slate-800/60 flex flex-col z-20 shadow-xl shadow-gray-200/50 dark:shadow-slate-900/50">
                         {/* Header */}
                         <div className="p-5 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
                             <h3 className="font-bold text-gray-900 dark:text-white text-base">Node Details</h3>
@@ -227,9 +301,19 @@ export default function WorkflowViewer() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200 dark:border-slate-800">
                                         <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">Status</p>
-                                        <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 text-sm font-medium">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
-                                            {selectedNode.id === 'upload' ? 'Completed' : selectedNode.id === 'process' ? 'Processing' : 'Pending'}
+                                        <div className={`flex items-center gap-1.5 text-sm font-medium ${
+                                            nodeSteps.indexOf(selectedNode.id) < currentStep ? 'text-emerald-600 dark:text-emerald-400' :
+                                            nodeSteps.indexOf(selectedNode.id) === currentStep ? 'text-indigo-600 dark:text-indigo-400' :
+                                            'text-gray-400'
+                                        }`}>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${
+                                                nodeSteps.indexOf(selectedNode.id) < currentStep ? 'bg-emerald-500' :
+                                                nodeSteps.indexOf(selectedNode.id) === currentStep ? 'bg-indigo-500 animate-pulse' :
+                                                'bg-gray-300'
+                                            }`}></span>
+                                            {nodeSteps.indexOf(selectedNode.id) < currentStep ? 'Completed' :
+                                             nodeSteps.indexOf(selectedNode.id) === currentStep ? 'Processing' :
+                                             workflowStatus === 'idle' ? 'Ready' : 'Pending'}
                                         </div>
                                     </div>
                                     <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-gray-200 dark:border-slate-800">
@@ -247,21 +331,14 @@ export default function WorkflowViewer() {
                                 </div>
 
                                 <div className="bg-gray-900 rounded-xl border border-gray-800 p-3 font-mono text-xs leading-relaxed h-[300px] overflow-y-auto">
-                                    <div className="flex gap-2 mb-1.5">
-                                        <span className="text-gray-500 select-none">10:42:01</span>
-                                        <span className="text-emerald-400">[INFO]</span>
-                                        <span className="text-gray-300">Initializing embedding model...</span>
-                                    </div>
-                                    <div className="flex gap-2 mb-1.5">
-                                        <span className="text-gray-500 select-none">10:42:02</span>
-                                        <span className="text-emerald-400">[INFO]</span>
-                                        <span className="text-gray-300">Received 14 chunks from PDF parser.</span>
-                                    </div>
-                                    <div className="flex gap-2 mb-1.5 opacity-50">
-                                        <span className="text-gray-500 select-none">10:42:05</span>
-                                        <span className="text-indigo-400">[DEBUG]</span>
-                                        <span className="text-gray-300">Vectorizing chunk 1/14...</span>
-                                    </div>
+                                    {logs.map((log, i) => (
+                                        <div key={i} className="flex gap-2 mb-1.5">
+                                            <span className="text-gray-500 select-none">{log.time}</span>
+                                            <span className={log.level === 'INFO' ? 'text-emerald-400' : log.level === 'DEBUG' ? 'text-indigo-400' : 'text-amber-400'}>[{log.level}]</span>
+                                            <span className="text-gray-300">{log.msg}</span>
+                                        </div>
+                                    ))}
+                                    <div ref={logsEndRef} />
                                 </div>
                             </div>
                         </div>

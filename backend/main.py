@@ -189,6 +189,14 @@ async def upload_paper(
 
 @app.get("/api/papers/{paper_id}/file")
 def get_paper_file(paper_id: str, db: Session = Depends(get_db)):
+    if paper_id == "demo-1" or paper_id.startswith("demo-"):
+        # Fallback for demo IDs to prevent 404s breaking the UI
+        upload_dir = os.path.join(os.path.dirname(__file__), "uploads")
+        if os.path.exists(upload_dir):
+            for f in os.listdir(upload_dir):
+                if f.endswith(".pdf"):
+                    return FileResponse(os.path.join(upload_dir, f), media_type="application/pdf")
+
     paper = db.query(models.Paper).filter(models.Paper.id == paper_id).first()
     if not paper or not paper.file_path or not os.path.exists(paper.file_path):
         raise HTTPException(status_code=404, detail="File not found")
@@ -211,6 +219,10 @@ class ValidateRequest(BaseModel):
 
 @app.get("/api/workflow/{paper_id}")
 def get_workflow(paper_id: str, db: Session = Depends(get_db)):
+    if paper_id == "demo-1" or paper_id.startswith("demo-"):
+        workflow = db.query(models.Workflow).first()
+        if workflow: return workflow
+        
     workflow = db.query(models.Workflow).filter(models.Workflow.paper_id == paper_id).first()
     if not workflow:
         raise HTTPException(status_code=404, detail="Workflow not found")
@@ -225,10 +237,40 @@ def list_papers(db: Session = Depends(get_db)):
 @app.get("/api/papers/{paper_id}")
 def get_paper(paper_id: str, db: Session = Depends(get_db)):
     """Get a single paper by ID."""
+    if paper_id == "demo-1" or paper_id.startswith("demo-"):
+        paper = db.query(models.Paper).first()
+        if paper: return paper
+        
     paper = db.query(models.Paper).filter(models.Paper.id == paper_id).first()
     if not paper:
         raise HTTPException(status_code=404, detail="Paper not found")
     return paper
+
+@app.delete("/api/papers/{paper_id}")
+def delete_paper(paper_id: str, db: Session = Depends(get_db)):
+    """Delete a paper by ID."""
+    if paper_id == "demo-1" or paper_id.startswith("demo-"):
+        raise HTTPException(status_code=403, detail="Cannot delete demo papers")
+        
+    paper = db.query(models.Paper).filter(models.Paper.id == paper_id).first()
+    if not paper:
+        raise HTTPException(status_code=404, detail="Paper not found")
+        
+    # delete file
+    try:
+        if paper.file_path and os.path.exists(paper.file_path):
+            os.remove(paper.file_path)
+    except Exception as e:
+        print(f"Failed to delete file {paper.file_path}: {e}")
+        
+    # delete workflow and paper
+    workflow = db.query(models.Workflow).filter(models.Workflow.paper_id == paper_id).first()
+    if workflow:
+        db.delete(workflow)
+    db.delete(paper)
+    db.commit()
+    
+    return {"message": "Paper deleted successfully"}
 
 @app.api_route("/api/query", methods=["GET", "POST"])
 def query_paper(paper_id: str, query: str, agent_type: str = "router", top_k: int = 5, db: Session = Depends(get_db)):

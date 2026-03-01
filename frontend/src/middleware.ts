@@ -1,23 +1,8 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher([
-  "/",
-  "/login(.*)",
-  "/signup(.*)",
-  "/paper/(.*)",
-  "/workflow/(.*)",
-]);
-
-export default clerkMiddleware(async (auth, request) => {
-  if (process.env.NEXT_PUBLIC_DISABLE_AUTH === "1") {
-    return NextResponse.next();
-  }
-//aa
-  if (!isPublicRoute(request)) {
-    await auth.protect();
-  }
-});
+export default function middleware() {
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: [

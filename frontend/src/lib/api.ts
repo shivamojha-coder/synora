@@ -89,6 +89,15 @@ export async function getPaper(paperId: string): Promise<Paper> {
   return res.json();
 }
 
+// Delete a paper
+export async function deletePaper(paperId: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE}/api/papers/${paperId}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) throw new Error(`Failed to delete paper: ${res.statusText}`);
+  return res.json();
+}
+
 // Get workflow for a paper
 export async function getWorkflow(paperId: string): Promise<Workflow> {
   const res = await fetch(`${API_BASE}/api/workflow/${paperId}`);
